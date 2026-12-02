@@ -31,7 +31,7 @@ func (s *InvoiceService) Create(c *fiber.Ctx) error {
 	if err := helper.ParseBody(c, &req); err != nil {
 		return err
 	}
-	due, fields := validateInvoiceRequest(req)
+	due, fields := ValidateInvoiceRequest(req)
 	if len(fields) > 0 {
 		return helper.Validation(fields)
 	}
@@ -52,7 +52,7 @@ func (s *InvoiceService) Create(c *fiber.Ctx) error {
 
 	invoice, err := s.invoices.Create(ctx, s.pool, model.Invoice{
 		LeaseID:       req.LeaseID,
-		InvoiceNumber: buildInvoiceNumber(req.BillingPeriod, req.LeaseID, suffix),
+		InvoiceNumber: BuildInvoiceNumber(req.BillingPeriod, req.LeaseID, suffix),
 		BillingPeriod: req.BillingPeriod,
 		Amount:        req.Amount,
 		DueDate:       due,
@@ -98,7 +98,7 @@ func (s *InvoiceService) Pay(c *fiber.Ctx) error {
 	if err := helper.ParseBody(c, &req); err != nil {
 		return err
 	}
-	if fields := validateInvoicePay(req); len(fields) > 0 {
+	if fields := ValidateInvoicePay(req); len(fields) > 0 {
 		return helper.Validation(fields)
 	}
 
@@ -141,4 +141,62 @@ func (s *InvoiceService) Verify(c *fiber.Ctx) error {
 		return lookupError(err, "tagihan")
 	}
 	return helper.Success(c, fiber.StatusOK, "pembayaran terverifikasi", invoice)
+}
+
+func (s *InvoiceService) Get(c *fiber.Ctx) error {
+	id, err := helper.ParseID(c, "id")
+	if err != nil {
+		return err
+	}
+	ctx := c.UserContext()
+	invoice, err := s.invoices.FindByID(ctx, s.pool, id)
+	if err != nil {
+		return lookupError(err, "tagihan")
+	}
+	auth := helper.CurrentUser(c)
+	if auth.Role != model.RoleOwner {
+		lease, err := s.leases.FindByID(ctx, s.pool, invoice.LeaseID)
+		if err != nil {
+			return lookupError(err, "kontrak")
+		}
+		if lease.TenantID != auth.UserID {
+			return helper.NotFound("tagihan tidak ditemukan")
+		}
+	}
+	return helper.Success(c, fiber.StatusOK, "tagihan berhasil diambil", invoice)
+}
+
+func (s *InvoiceService) Reject(c *fiber.Ctx) error {
+	id, err := helper.ParseID(c, "id")
+	if err != nil {
+		return err
+	}
+	var req model.InvoiceRejectRequest
+	if err := helper.ParseBody(c, &req); err != nil {
+		return err
+	}
+	if fields := ValidateInvoiceReject(req); len(fields) > 0 {
+		return helper.Validation(fields)
+	}
+	ctx := c.UserContext()
+	ok, err := s.invoices.Reject(ctx, s.pool, id, strings.TrimSpace(req.Note))
+	if err != nil {
+		return helper.Internal(err)
+	}
+	if !ok {
+		return helper.Conflict("INVOICE_NOT_PENDING", "tagihan tidak ditemukan atau tidak sedang menunggu verifikasi")
+	}
+	invoice, err := s.invoices.FindByID(ctx, s.pool, id)
+	if err != nil {
+		return lookupError(err, "tagihan")
+	}
+	return helper.Success(c, fiber.StatusOK, "bukti pembayaran ditolak", invoice)
+}
+
+func (s *InvoiceService) MarkOverdue(c *fiber.Ctx) error {
+	n, err := s.invoices.MarkOverdue(c.UserContext(), s.pool)
+	if err != nil {
+		return helper.Internal(err)
+	}
+	return helper.Success(c, fiber.StatusOK, "tagihan jatuh tempo diperbarui", model.OverdueResult{Updated: n})
 }

@@ -18,7 +18,7 @@ import (
 	"hunispace/app/service"
 	"hunispace/config"
 	"hunispace/database"
-	_ "hunispace/docs"
+	_ "hunispace/docs" 
 	"hunispace/helper"
 	"hunispace/middleware"
 	"hunispace/route"
@@ -57,7 +57,7 @@ func main() {
 	seedOwner(ctx, pool, jwtManager)
 
 	app := fiber.New(fiber.Config{AppName: "HuniSpace"})
-	app.Use(middleware.ErrorResponse())
+	app.Use(middleware.ErrorResponse()) // paling luar: mengubah semua error menjadi JSON
 	app.Use(recover.New())
 	app.Use(logger.New())
 

@@ -23,7 +23,6 @@ func NewUserService(pool *pgxpool.Pool, users repository.UserRepository, jwt *he
 	return &UserService{pool: pool, users: users, jwt: jwt}
 }
 
-// Register: POST /api/v1/auth/register. Akun baru SELALU berperan tenant.
 func (s *UserService) Register(c *fiber.Ctx) error {
 	var req model.RegisterRequest
 	if err := helper.ParseBody(c, &req); err != nil {
@@ -66,7 +65,6 @@ func (s *UserService) Login(c *fiber.Ctx) error {
 	if req.Email == "" || req.Password == "" {
 		return helper.Validation(map[string]string{"email": "wajib diisi", "password": "wajib diisi"})
 	}
-
 	user, err := s.users.FindByEmail(c.UserContext(), s.pool, req.Email)
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {

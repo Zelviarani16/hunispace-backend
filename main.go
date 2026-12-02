@@ -24,6 +24,16 @@ import (
 	"hunispace/route"
 )
 
+
+// @title                      API HuniSpace
+// @version                    1.2
+// @description                API pengelolaan kos: akun, kamar, kontrak sewa, tagihan, tiket keluhan, dan dashboard.
+// @description                Seluruh endpoint selain /auth/register dan /auth/login memerlukan access token.
+// @BasePath                   /api/v1
+// @securityDefinitions.apikey BearerAuth
+// @in                         header
+// @name                       Authorization
+// @description                Isi dengan: Bearer <access_token>
 func main() {
 	config.LoadEnv()
 
@@ -57,7 +67,7 @@ func main() {
 	seedOwner(ctx, pool, jwtManager)
 
 	app := fiber.New(fiber.Config{AppName: "HuniSpace"})
-	app.Use(middleware.ErrorResponse()) // paling luar: mengubah semua error menjadi JSON
+	app.Use(middleware.ErrorResponse()) 
 	app.Use(recover.New())
 	app.Use(logger.New())
 

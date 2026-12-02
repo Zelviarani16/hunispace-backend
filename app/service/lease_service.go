@@ -29,6 +29,23 @@ func NewLeaseService(
 	return &LeaseService{pool: pool, tx: tx, users: users, rooms: rooms, leases: leases}
 }
 
+// Create: POST /api/v1/leases (owner).
+//
+// @Summary      Membuat kontrak sewa (owner)
+// @Description  Dalam satu transaksi: kontrak dibuat dan kamar menjadi occupied.
+// @Tags         leases
+// @Accept       json
+// @Produce      json
+// @Security      BearerAuth
+// @Param        body body model.LeaseCreateRequest true "Data kontrak"
+// @Success      201 {object} model.WebResponse{data=model.Lease}
+// @Failure      400 {object} model.ErrorResponse "Pengguna bukan tenant"
+// @Failure      401 {object} model.ErrorResponse "Token tidak ada, salah, atau kedaluwarsa"
+// @Failure      403 {object} model.ErrorResponse "Role tidak berhak mengakses endpoint ini"
+// @Failure      404 {object} model.ErrorResponse "Data tidak ditemukan"
+// @Failure      409 {object} model.ErrorResponse "ROOM_NOT_AVAILABLE: kamar tidak tersedia"
+// @Failure      422 {object} model.ErrorResponse "Validasi gagal; detail per field ada di error.fields"
+// @Router       /leases [post]
 func (s *LeaseService) Create(c *fiber.Ctx) error {
 	var req model.LeaseCreateRequest
 	if err := helper.ParseBody(c, &req); err != nil {
@@ -80,6 +97,21 @@ func (s *LeaseService) Create(c *fiber.Ctx) error {
 	return helper.Created(c, "kontrak sewa berhasil dibuat", lease)
 }
 
+// End: POST /api/v1/leases/:id/end (owner). Kamar kembali available.
+//
+// @Summary      Mengakhiri kontrak (owner)
+// @Description  Kontrak menjadi ended dan kamar kembali available.
+// @Tags         leases
+// @Accept       json
+// @Produce      json
+// @Security      BearerAuth
+// @Param        id path int true "ID kontrak"
+// @Success      200 {object} model.WebResponse{data=model.Lease}
+// @Failure      401 {object} model.ErrorResponse "Token tidak ada, salah, atau kedaluwarsa"
+// @Failure      403 {object} model.ErrorResponse "Role tidak berhak mengakses endpoint ini"
+// @Failure      404 {object} model.ErrorResponse "Data tidak ditemukan"
+// @Failure      409 {object} model.ErrorResponse "LEASE_ALREADY_ENDED: kontrak sudah berakhir"
+// @Router       /leases/{id}/end [post]
 func (s *LeaseService) End(c *fiber.Ctx) error {
 	id, err := helper.ParseID(c, "id")
 	if err != nil {
@@ -114,6 +146,19 @@ func (s *LeaseService) End(c *fiber.Ctx) error {
 	return helper.Success(c, fiber.StatusOK, "kontrak sewa berhasil diakhiri", lease)
 }
 
+// List: GET /api/v1/leases?status=active (owner)
+//
+// @Summary      Semua kontrak (owner)
+// @Description  Terbaru lebih dulu.
+// @Tags         leases
+// @Accept       json
+// @Produce      json
+// @Security      BearerAuth
+// @Param        status query string false "Filter: active atau ended"
+// @Success      200 {object} model.WebResponse{data=[]model.Lease}
+// @Failure      401 {object} model.ErrorResponse "Token tidak ada, salah, atau kedaluwarsa"
+// @Failure      403 {object} model.ErrorResponse "Role tidak berhak mengakses endpoint ini"
+// @Router       /leases [get]
 func (s *LeaseService) List(c *fiber.Ctx) error {
 	status := c.Query("status")
 	if status != "" && status != model.LeaseActive && status != model.LeaseEnded {
@@ -126,6 +171,17 @@ func (s *LeaseService) List(c *fiber.Ctx) error {
 	return helper.Success(c, fiber.StatusOK, "daftar kontrak berhasil diambil", leases)
 }
 
+// Mine: GET /api/v1/leases/mine (tenant). Hanya kontrak milik pengguna yang login.
+//
+// @Summary      Kontrak milik sendiri (tenant)
+// @Tags         leases
+// @Accept       json
+// @Produce      json
+// @Security      BearerAuth
+// @Success      200 {object} model.WebResponse{data=[]model.Lease}
+// @Failure      401 {object} model.ErrorResponse "Token tidak ada, salah, atau kedaluwarsa"
+// @Failure      403 {object} model.ErrorResponse "Role tidak berhak mengakses endpoint ini"
+// @Router       /leases/mine [get]
 func (s *LeaseService) Mine(c *fiber.Ctx) error {
 	auth := helper.CurrentUser(c)
 	leases, err := s.leases.FindByTenant(c.UserContext(), s.pool, auth.UserID)
@@ -135,6 +191,19 @@ func (s *LeaseService) Mine(c *fiber.Ctx) error {
 	return helper.Success(c, fiber.StatusOK, "kontrak saya berhasil diambil", leases)
 }
 
+// Get: GET /api/v1/leases/:id. Owner melihat semua; tenant hanya kontraknya sendiri.
+//
+// @Summary      Detail kontrak
+// @Description  Owner melihat semua; tenant hanya miliknya, milik orang lain dijawab 404.
+// @Tags         leases
+// @Accept       json
+// @Produce      json
+// @Security      BearerAuth
+// @Param        id path int true "ID kontrak"
+// @Success      200 {object} model.WebResponse{data=model.Lease}
+// @Failure      401 {object} model.ErrorResponse "Token tidak ada, salah, atau kedaluwarsa"
+// @Failure      404 {object} model.ErrorResponse "Data tidak ditemukan"
+// @Router       /leases/{id} [get]
 func (s *LeaseService) Get(c *fiber.Ctx) error {
 	id, err := helper.ParseID(c, "id")
 	if err != nil {

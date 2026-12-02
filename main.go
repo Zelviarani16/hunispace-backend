@@ -18,12 +18,24 @@ import (
 	"hunispace/app/service"
 	"hunispace/config"
 	"hunispace/database"
-	_ "hunispace/docs" 
+	_ "hunispace/docs" // hasil swag init; mendaftarkan spesifikasi ke Swagger UI
 	"hunispace/helper"
 	"hunispace/middleware"
 	"hunispace/route"
 )
 
+// Blok komentar di bawah ini adalah informasi UMUM dokumentasi API. swag hanya
+// membacanya dari berkas yang disebut pada flag -g (bawaannya main.go).
+//
+// @title                      API HuniSpace
+// @version                    1.2
+// @description                API pengelolaan kos: akun, kamar, kontrak sewa, tagihan, tiket keluhan, dan dashboard.
+// @description                Seluruh endpoint selain /auth/register dan /auth/login memerlukan access token.
+// @BasePath                   /api/v1
+// @securityDefinitions.apikey BearerAuth
+// @in                         header
+// @name                       Authorization
+// @description                Isi dengan: Bearer <access_token>
 func main() {
 	config.LoadEnv()
 
@@ -86,6 +98,8 @@ func main() {
 	}
 }
 
+// seedOwner membuat akun owner awal bila SEED_OWNER_EMAIL dan
+// SEED_OWNER_PASSWORD diisi. Aman dipanggil berulang (tidak menimpa akun lama).
 func seedOwner(ctx context.Context, pool *pgxpool.Pool, jwtManager *helper.JWTManager) {
 	email := config.GetEnv("SEED_OWNER_EMAIL", "")
 	password := config.GetEnv("SEED_OWNER_PASSWORD", "")

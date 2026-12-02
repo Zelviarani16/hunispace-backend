@@ -26,6 +26,22 @@ func NewMaintenanceService(
 	return &MaintenanceService{pool: pool, leases: leases, tickets: tickets}
 }
 
+// Create: POST /api/v1/tickets (tenant). Kamar diambil dari kontrak aktif
+// penghuni, bukan dari body, sehingga tidak dapat melapor atas kamar orang lain.
+//
+// @Summary      Membuat tiket keluhan (tenant)
+// @Description  Kamar diambil dari kontrak aktif penghuni.
+// @Tags         tickets
+// @Accept       json
+// @Produce      json
+// @Security      BearerAuth
+// @Param        body body model.TicketCreateRequest true "Data keluhan"
+// @Success      201 {object} model.WebResponse{data=model.Ticket}
+// @Failure      401 {object} model.ErrorResponse "Token tidak ada, salah, atau kedaluwarsa"
+// @Failure      403 {object} model.ErrorResponse "Role tidak berhak mengakses endpoint ini"
+// @Failure      409 {object} model.ErrorResponse "NO_ACTIVE_LEASE: penghuni tidak punya kontrak aktif"
+// @Failure      422 {object} model.ErrorResponse "Validasi gagal; detail per field ada di error.fields"
+// @Router       /tickets [post]
 func (s *MaintenanceService) Create(c *fiber.Ctx) error {
 	var req model.TicketCreateRequest
 	if err := helper.ParseBody(c, &req); err != nil {
@@ -59,6 +75,17 @@ func (s *MaintenanceService) Create(c *fiber.Ctx) error {
 	return helper.Created(c, "keluhan berhasil dicatat", ticket)
 }
 
+// Mine: GET /api/v1/tickets/mine (tenant)
+//
+// @Summary      Tiket milik sendiri (tenant)
+// @Tags         tickets
+// @Accept       json
+// @Produce      json
+// @Security      BearerAuth
+// @Success      200 {object} model.WebResponse{data=[]model.Ticket}
+// @Failure      401 {object} model.ErrorResponse "Token tidak ada, salah, atau kedaluwarsa"
+// @Failure      403 {object} model.ErrorResponse "Role tidak berhak mengakses endpoint ini"
+// @Router       /tickets/mine [get]
 func (s *MaintenanceService) Mine(c *fiber.Ctx) error {
 	auth := helper.CurrentUser(c)
 	tickets, err := s.tickets.FindByTenant(c.UserContext(), s.pool, auth.UserID)
@@ -68,6 +95,18 @@ func (s *MaintenanceService) Mine(c *fiber.Ctx) error {
 	return helper.Success(c, fiber.StatusOK, "keluhan saya berhasil diambil", tickets)
 }
 
+// List: GET /api/v1/tickets?status=open (owner)
+//
+// @Summary      Semua tiket (owner)
+// @Tags         tickets
+// @Accept       json
+// @Produce      json
+// @Security      BearerAuth
+// @Param        status query string false "Filter: open, in_progress, resolved"
+// @Success      200 {object} model.WebResponse{data=[]model.Ticket}
+// @Failure      401 {object} model.ErrorResponse "Token tidak ada, salah, atau kedaluwarsa"
+// @Failure      403 {object} model.ErrorResponse "Role tidak berhak mengakses endpoint ini"
+// @Router       /tickets [get]
 func (s *MaintenanceService) List(c *fiber.Ctx) error {
 	status := c.Query("status")
 	if status != "" && !validTicketStatus(status) {
@@ -80,6 +119,27 @@ func (s *MaintenanceService) List(c *fiber.Ctx) error {
 	return helper.Success(c, fiber.StatusOK, "daftar keluhan berhasil diambil", tickets)
 }
 
+// UpdateStatus: PATCH /api/v1/tickets/:id/status (owner).
+//
+// Optimistic locking: klien mengirim version yang terakhir ia baca. Bila
+// pengelola lain sudah mengubah tiket itu, version di database lebih baru,
+// update tidak mengenai baris mana pun, dan klien menerima 409.
+//
+// @Summary      Mengubah status tiket (owner)
+// @Description  Wajib menyertakan version terakhir (optimistic locking).
+// @Tags         tickets
+// @Accept       json
+// @Produce      json
+// @Security      BearerAuth
+// @Param        body body model.TicketStatusRequest true "Status baru dan version"
+// @Param        id path int true "ID tiket"
+// @Success      200 {object} model.WebResponse{data=model.Ticket}
+// @Failure      401 {object} model.ErrorResponse "Token tidak ada, salah, atau kedaluwarsa"
+// @Failure      403 {object} model.ErrorResponse "Role tidak berhak mengakses endpoint ini"
+// @Failure      404 {object} model.ErrorResponse "Data tidak ditemukan"
+// @Failure      409 {object} model.ErrorResponse "VERSION_CONFLICT: version sudah usang"
+// @Failure      422 {object} model.ErrorResponse "Validasi gagal; detail per field ada di error.fields"
+// @Router       /tickets/{id}/status [patch]
 func (s *MaintenanceService) UpdateStatus(c *fiber.Ctx) error {
 	id, err := helper.ParseID(c, "id")
 	if err != nil {
@@ -99,6 +159,7 @@ func (s *MaintenanceService) UpdateStatus(c *fiber.Ctx) error {
 		if !errors.Is(err, repository.ErrNotFound) {
 			return helper.Internal(err)
 		}
+		// Tidak ada baris yang berubah: tiketnya tidak ada, atau versinya basi.
 		if _, findErr := s.tickets.FindByID(ctx, s.pool, id); findErr != nil {
 			return lookupError(findErr, "tiket")
 		}
@@ -108,6 +169,19 @@ func (s *MaintenanceService) UpdateStatus(c *fiber.Ctx) error {
 	return helper.Success(c, fiber.StatusOK, "status tiket berhasil diperbarui", ticket)
 }
 
+// Get: GET /api/v1/tickets/:id. Owner melihat semua; tenant hanya tiket miliknya.
+//
+// @Summary      Detail tiket
+// @Description  Owner melihat semua; tenant hanya miliknya, milik orang lain dijawab 404.
+// @Tags         tickets
+// @Accept       json
+// @Produce      json
+// @Security      BearerAuth
+// @Param        id path int true "ID tiket"
+// @Success      200 {object} model.WebResponse{data=model.Ticket}
+// @Failure      401 {object} model.ErrorResponse "Token tidak ada, salah, atau kedaluwarsa"
+// @Failure      404 {object} model.ErrorResponse "Data tidak ditemukan"
+// @Router       /tickets/{id} [get]
 func (s *MaintenanceService) Get(c *fiber.Ctx) error {
 	id, err := helper.ParseID(c, "id")
 	if err != nil {

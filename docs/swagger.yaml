@@ -1,4 +1,1462 @@
+basePath: /api/v1
+definitions:
+  model.ChangePasswordRequest:
+    properties:
+      new_password:
+        type: string
+      old_password:
+        type: string
+    type: object
+  model.DashboardSummary:
+    properties:
+      active_leases:
+        type: integer
+      invoices_overdue:
+        type: integer
+      invoices_pending_verification:
+        type: integer
+      invoices_unpaid:
+        type: integer
+      revenue_this_month:
+        type: number
+      rooms_available:
+        type: integer
+      rooms_maintenance:
+        type: integer
+      rooms_occupied:
+        type: integer
+      tickets_not_resolved:
+        type: integer
+    type: object
+  model.ErrorBody:
+    properties:
+      code:
+        type: string
+      fields:
+        additionalProperties:
+          type: string
+        type: object
+      message:
+        type: string
+    type: object
+  model.ErrorResponse:
+    properties:
+      error:
+        $ref: '#/definitions/model.ErrorBody'
+      message:
+        example: data tidak ditemukan
+        type: string
+      success:
+        example: false
+        type: boolean
+    type: object
+  model.Invoice:
+    properties:
+      amount:
+        type: number
+      billing_period:
+        type: string
+      created_at:
+        type: string
+      due_date:
+        type: string
+      id:
+        type: integer
+      invoice_number:
+        type: string
+      lease_id:
+        type: integer
+      paid_at:
+        type: string
+      payment_method:
+        type: string
+      proof_url:
+        type: string
+      rejection_note:
+        type: string
+      status:
+        type: string
+    type: object
+  model.InvoiceCreateRequest:
+    properties:
+      amount:
+        type: number
+      billing_period:
+        type: string
+      due_date:
+        type: string
+      lease_id:
+        type: integer
+    type: object
+  model.InvoicePayRequest:
+    properties:
+      payment_method:
+        type: string
+      proof_url:
+        type: string
+    type: object
+  model.InvoiceRejectRequest:
+    properties:
+      note:
+        type: string
+    type: object
+  model.Lease:
+    properties:
+      created_at:
+        type: string
+      end_date:
+        type: string
+      id:
+        type: integer
+      room_id:
+        type: integer
+      start_date:
+        type: string
+      status:
+        type: string
+      tenant_id:
+        type: integer
+    type: object
+  model.LeaseCreateRequest:
+    properties:
+      end_date:
+        type: string
+      room_id:
+        type: integer
+      start_date:
+        type: string
+      tenant_id:
+        type: integer
+    type: object
+  model.LoginRequest:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    type: object
+  model.LoginResponse:
+    properties:
+      access_token:
+        type: string
+      expires_in:
+        type: integer
+      token_type:
+        type: string
+      user:
+        $ref: '#/definitions/model.User'
+    type: object
+  model.OverdueResult:
+    properties:
+      updated:
+        example: 3
+        type: integer
+    type: object
+  model.RegisterRequest:
+    properties:
+      email:
+        type: string
+      full_name:
+        type: string
+      password:
+        type: string
+      phone_number:
+        type: string
+    type: object
+  model.Room:
+    properties:
+      created_at:
+        type: string
+      facilities:
+        type: string
+      id:
+        type: integer
+      monthly_price:
+        type: number
+      room_number:
+        type: string
+      room_type:
+        type: string
+      status:
+        type: string
+    type: object
+  model.RoomCreateRequest:
+    properties:
+      facilities:
+        type: string
+      monthly_price:
+        type: number
+      room_number:
+        type: string
+      room_type:
+        type: string
+    type: object
+  model.RoomUpdateRequest:
+    properties:
+      facilities:
+        type: string
+      monthly_price:
+        type: number
+      room_type:
+        type: string
+      status:
+        type: string
+    type: object
+  model.Ticket:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: integer
+      priority:
+        type: string
+      resolved_at:
+        type: string
+      room_id:
+        type: integer
+      status:
+        type: string
+      tenant_id:
+        type: integer
+      title:
+        type: string
+      updated_at:
+        type: string
+      version:
+        type: integer
+    type: object
+  model.TicketCreateRequest:
+    properties:
+      description:
+        type: string
+      priority:
+        type: string
+      title:
+        type: string
+    type: object
+  model.TicketStatusRequest:
+    properties:
+      status:
+        type: string
+      version:
+        type: integer
+    type: object
+  model.UpdateProfileRequest:
+    properties:
+      full_name:
+        type: string
+      phone_number:
+        type: string
+    type: object
+  model.User:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      full_name:
+        type: string
+      id:
+        type: integer
+      phone_number:
+        type: string
+      role:
+        type: string
+    type: object
+  model.WebResponse:
+    properties:
+      data: {}
+      error:
+        $ref: '#/definitions/model.ErrorBody'
+      message:
+        type: string
+      success:
+        type: boolean
+    type: object
 info:
   contact: {}
-paths: {}
+  description: |-
+    API pengelolaan kos: akun, kamar, kontrak sewa, tagihan, tiket keluhan, dan dashboard.
+    Seluruh endpoint selain /auth/register dan /auth/login memerlukan access token.
+  title: API HuniSpace
+  version: "1.2"
+paths:
+  /auth/change-password:
+    post:
+      consumes:
+      - application/json
+      description: Password lama harus benar; password baru minimal 8 karakter dan
+        berbeda.
+      parameters:
+      - description: Password lama dan baru
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.ChangePasswordRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Password berhasil diubah
+          schema:
+            $ref: '#/definitions/model.WebResponse'
+        "401":
+          description: Token salah atau password lama salah
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "422":
+          description: Validasi gagal; detail per field ada di error.fields
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Mengganti password
+      tags:
+      - auth
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Email tidak ditemukan dan password salah dijawab sama (401).
+      parameters:
+      - description: Email dan password
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.LoginResponse'
+              type: object
+        "401":
+          description: Email atau password salah
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "422":
+          description: Validasi gagal; detail per field ada di error.fields
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Login dan mendapatkan access token
+      tags:
+      - auth
+  /auth/me:
+    get:
+      consumes:
+      - application/json
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.User'
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Profil pengguna yang login
+      tags:
+      - auth
+    patch:
+      consumes:
+      - application/json
+      description: Hanya nama dan telepon; field yang tidak dikirim tidak berubah.
+      parameters:
+      - description: Field yang diubah
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.UpdateProfileRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.User'
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "422":
+          description: Validasi gagal; detail per field ada di error.fields
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Mengubah nama dan telepon
+      tags:
+      - auth
+  /auth/register:
+    post:
+      consumes:
+      - application/json
+      description: Role akun baru selalu tenant. Password minimal 8 karakter.
+      parameters:
+      - description: Data akun baru
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.User'
+              type: object
+        "409":
+          description: 'EMAIL_TAKEN: email sudah dipakai'
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "422":
+          description: Validasi gagal; detail per field ada di error.fields
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Mendaftarkan akun baru
+      tags:
+      - auth
+  /dashboard/summary:
+    get:
+      consumes:
+      - application/json
+      description: Jumlah kamar per status, kontrak aktif, tagihan, pendapatan bulan
+        ini, dan tiket belum selesai.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.DashboardSummary'
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Role tidak berhak mengakses endpoint ini
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Ringkasan untuk owner
+      tags:
+      - dashboard
+  /invoices:
+    get:
+      consumes:
+      - application/json
+      description: Jatuh tempo terbaru lebih dulu.
+      parameters:
+      - description: 'Filter: unpaid, pending_verification, paid, overdue'
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/model.Invoice'
+                  type: array
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Role tidak berhak mengakses endpoint ini
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Semua tagihan (owner)
+      tags:
+      - invoices
+    post:
+      consumes:
+      - application/json
+      description: Satu tagihan per kontrak per periode (YYYY-MM). Status awal unpaid.
+      parameters:
+      - description: Data tagihan
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.InvoiceCreateRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.Invoice'
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Role tidak berhak mengakses endpoint ini
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "404":
+          description: Data tidak ditemukan
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "409":
+          description: LEASE_NOT_ACTIVE atau INVOICE_ALREADY_EXISTS
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "422":
+          description: Validasi gagal; detail per field ada di error.fields
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Menerbitkan tagihan (owner)
+      tags:
+      - invoices
+  /invoices/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Owner melihat semua; tenant hanya miliknya, milik orang lain dijawab
+        404.
+      parameters:
+      - description: ID tagihan
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.Invoice'
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "404":
+          description: Data tidak ditemukan
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Detail tagihan
+      tags:
+      - invoices
+  /invoices/{id}/pay:
+    post:
+      consumes:
+      - application/json
+      description: Tagihan unpaid atau overdue menjadi pending_verification.
+      parameters:
+      - description: Metode dan bukti pembayaran
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.InvoicePayRequest'
+      - description: ID tagihan
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.Invoice'
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Role tidak berhak mengakses endpoint ini
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "404":
+          description: Data tidak ditemukan
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "409":
+          description: 'INVOICE_NOT_PAYABLE: tagihan tidak dapat dibayar'
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "422":
+          description: Validasi gagal; detail per field ada di error.fields
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Konfirmasi pembayaran (tenant)
+      tags:
+      - invoices
+  /invoices/{id}/reject:
+    post:
+      consumes:
+      - application/json
+      description: Alasan wajib. Tagihan kembali unpaid dan alasan disimpan di rejection_note.
+      parameters:
+      - description: Alasan penolakan
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.InvoiceRejectRequest'
+      - description: ID tagihan
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.Invoice'
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Role tidak berhak mengakses endpoint ini
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "404":
+          description: Data tidak ditemukan
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "409":
+          description: 'INVOICE_NOT_PENDING: tagihan tidak menunggu verifikasi'
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "422":
+          description: Validasi gagal; detail per field ada di error.fields
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Menolak bukti bayar (owner)
+      tags:
+      - invoices
+  /invoices/{id}/verify:
+    post:
+      consumes:
+      - application/json
+      description: pending_verification menjadi paid.
+      parameters:
+      - description: ID tagihan
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.Invoice'
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Role tidak berhak mengakses endpoint ini
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "404":
+          description: Data tidak ditemukan
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "409":
+          description: 'INVOICE_NOT_PENDING: tagihan tidak menunggu verifikasi'
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Verifikasi pembayaran (owner)
+      tags:
+      - invoices
+  /invoices/mark-overdue:
+    post:
+      consumes:
+      - application/json
+      description: Semua tagihan unpaid dengan due_date lampau menjadi overdue. Aman
+        dipanggil berulang.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.OverdueResult'
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Role tidak berhak mengakses endpoint ini
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Menandai tagihan lewat jatuh tempo (owner)
+      tags:
+      - invoices
+  /invoices/mine:
+    get:
+      consumes:
+      - application/json
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/model.Invoice'
+                  type: array
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Role tidak berhak mengakses endpoint ini
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Tagihan milik sendiri (tenant)
+      tags:
+      - invoices
+  /leases:
+    get:
+      consumes:
+      - application/json
+      description: Terbaru lebih dulu.
+      parameters:
+      - description: 'Filter: active atau ended'
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/model.Lease'
+                  type: array
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Role tidak berhak mengakses endpoint ini
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Semua kontrak (owner)
+      tags:
+      - leases
+    post:
+      consumes:
+      - application/json
+      description: 'Dalam satu transaksi: kontrak dibuat dan kamar menjadi occupied.'
+      parameters:
+      - description: Data kontrak
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.LeaseCreateRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.Lease'
+              type: object
+        "400":
+          description: Pengguna bukan tenant
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Role tidak berhak mengakses endpoint ini
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "404":
+          description: Data tidak ditemukan
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "409":
+          description: 'ROOM_NOT_AVAILABLE: kamar tidak tersedia'
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "422":
+          description: Validasi gagal; detail per field ada di error.fields
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Membuat kontrak sewa (owner)
+      tags:
+      - leases
+  /leases/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Owner melihat semua; tenant hanya miliknya, milik orang lain dijawab
+        404.
+      parameters:
+      - description: ID kontrak
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.Lease'
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "404":
+          description: Data tidak ditemukan
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Detail kontrak
+      tags:
+      - leases
+  /leases/{id}/end:
+    post:
+      consumes:
+      - application/json
+      description: Kontrak menjadi ended dan kamar kembali available.
+      parameters:
+      - description: ID kontrak
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.Lease'
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Role tidak berhak mengakses endpoint ini
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "404":
+          description: Data tidak ditemukan
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "409":
+          description: 'LEASE_ALREADY_ENDED: kontrak sudah berakhir'
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Mengakhiri kontrak (owner)
+      tags:
+      - leases
+  /leases/mine:
+    get:
+      consumes:
+      - application/json
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/model.Lease'
+                  type: array
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Role tidak berhak mengakses endpoint ini
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Kontrak milik sendiri (tenant)
+      tags:
+      - leases
+  /rooms:
+    get:
+      consumes:
+      - application/json
+      description: Diurutkan menurut nomor kamar.
+      parameters:
+      - description: 'Filter: available, occupied, maintenance'
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/model.Room'
+                  type: array
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Daftar kamar
+      tags:
+      - rooms
+    post:
+      consumes:
+      - application/json
+      description: Status awal available. Harga harus lebih dari 0.
+      parameters:
+      - description: Data kamar
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.RoomCreateRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.Room'
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Role tidak berhak mengakses endpoint ini
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "409":
+          description: 'ROOM_NUMBER_TAKEN: nomor kamar sudah ada'
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "422":
+          description: Validasi gagal; detail per field ada di error.fields
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Menambah kamar (owner)
+      tags:
+      - rooms
+  /rooms/{id}:
+    delete:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID kamar
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Kamar berhasil dihapus
+          schema:
+            $ref: '#/definitions/model.WebResponse'
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Role tidak berhak mengakses endpoint ini
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "404":
+          description: Data tidak ditemukan
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "409":
+          description: 'ROOM_IN_USE: kamar pernah dirujuk kontrak atau tiket'
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Menghapus kamar (owner)
+      tags:
+      - rooms
+    get:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID kamar
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.Room'
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "404":
+          description: Data tidak ditemukan
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Detail kamar
+      tags:
+      - rooms
+    patch:
+      consumes:
+      - application/json
+      description: Status hanya boleh available atau maintenance; kamar occupied tidak
+        boleh diubah statusnya.
+      parameters:
+      - description: Field yang diubah
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.RoomUpdateRequest'
+      - description: ID kamar
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.Room'
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Role tidak berhak mengakses endpoint ini
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "404":
+          description: Data tidak ditemukan
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "422":
+          description: Validasi gagal; detail per field ada di error.fields
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Mengubah kamar secara parsial (owner)
+      tags:
+      - rooms
+  /tickets:
+    get:
+      consumes:
+      - application/json
+      parameters:
+      - description: 'Filter: open, in_progress, resolved'
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/model.Ticket'
+                  type: array
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Role tidak berhak mengakses endpoint ini
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Semua tiket (owner)
+      tags:
+      - tickets
+    post:
+      consumes:
+      - application/json
+      description: Kamar diambil dari kontrak aktif penghuni.
+      parameters:
+      - description: Data keluhan
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.TicketCreateRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.Ticket'
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Role tidak berhak mengakses endpoint ini
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "409":
+          description: 'NO_ACTIVE_LEASE: penghuni tidak punya kontrak aktif'
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "422":
+          description: Validasi gagal; detail per field ada di error.fields
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Membuat tiket keluhan (tenant)
+      tags:
+      - tickets
+  /tickets/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Owner melihat semua; tenant hanya miliknya, milik orang lain dijawab
+        404.
+      parameters:
+      - description: ID tiket
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.Ticket'
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "404":
+          description: Data tidak ditemukan
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Detail tiket
+      tags:
+      - tickets
+  /tickets/{id}/status:
+    patch:
+      consumes:
+      - application/json
+      description: Wajib menyertakan version terakhir (optimistic locking).
+      parameters:
+      - description: Status baru dan version
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.TicketStatusRequest'
+      - description: ID tiket
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.Ticket'
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Role tidak berhak mengakses endpoint ini
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "404":
+          description: Data tidak ditemukan
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "409":
+          description: 'VERSION_CONFLICT: version sudah usang'
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "422":
+          description: Validasi gagal; detail per field ada di error.fields
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Mengubah status tiket (owner)
+      tags:
+      - tickets
+  /tickets/mine:
+    get:
+      consumes:
+      - application/json
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/model.Ticket'
+                  type: array
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Role tidak berhak mengakses endpoint ini
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Tiket milik sendiri (tenant)
+      tags:
+      - tickets
+  /users:
+    get:
+      consumes:
+      - application/json
+      description: Dipakai owner memilih penghuni saat membuat kontrak.
+      parameters:
+      - description: 'Filter: owner atau tenant'
+        in: query
+        name: role
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/model.User'
+                  type: array
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Role tidak berhak mengakses endpoint ini
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Daftar pengguna (owner)
+      tags:
+      - users
+securityDefinitions:
+  BearerAuth:
+    description: 'Isi dengan: Bearer <access_token>'
+    in: header
+    name: Authorization
+    type: apiKey
 swagger: "2.0"

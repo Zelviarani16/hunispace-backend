@@ -21,6 +21,18 @@ func NewRoomService(pool *pgxpool.Pool, rooms repository.RoomRepository) *RoomSe
 	return &RoomService{pool: pool, rooms: rooms}
 }
 
+// List: GET /api/v1/rooms?status=available
+//
+// @Summary      Daftar kamar
+// @Description  Diurutkan menurut nomor kamar.
+// @Tags         rooms
+// @Accept       json
+// @Produce      json
+// @Security      BearerAuth
+// @Param        status query string false "Filter: available, occupied, maintenance"
+// @Success      200 {object} model.WebResponse{data=[]model.Room}
+// @Failure      401 {object} model.ErrorResponse "Token tidak ada, salah, atau kedaluwarsa"
+// @Router       /rooms [get]
 func (s *RoomService) List(c *fiber.Ctx) error {
 	status := c.Query("status")
 	if status != "" && !validRoomStatus(status) {
@@ -33,6 +45,18 @@ func (s *RoomService) List(c *fiber.Ctx) error {
 	return helper.Success(c, fiber.StatusOK, "daftar kamar berhasil diambil", rooms)
 }
 
+// Get: GET /api/v1/rooms/:id
+//
+// @Summary      Detail kamar
+// @Tags         rooms
+// @Accept       json
+// @Produce      json
+// @Security      BearerAuth
+// @Param        id path int true "ID kamar"
+// @Success      200 {object} model.WebResponse{data=model.Room}
+// @Failure      401 {object} model.ErrorResponse "Token tidak ada, salah, atau kedaluwarsa"
+// @Failure      404 {object} model.ErrorResponse "Data tidak ditemukan"
+// @Router       /rooms/{id} [get]
 func (s *RoomService) Get(c *fiber.Ctx) error {
 	id, err := helper.ParseID(c, "id")
 	if err != nil {
@@ -45,6 +69,21 @@ func (s *RoomService) Get(c *fiber.Ctx) error {
 	return helper.Success(c, fiber.StatusOK, "kamar berhasil diambil", room)
 }
 
+// Create: POST /api/v1/rooms (owner)
+//
+// @Summary      Menambah kamar (owner)
+// @Description  Status awal available. Harga harus lebih dari 0.
+// @Tags         rooms
+// @Accept       json
+// @Produce      json
+// @Security      BearerAuth
+// @Param        body body model.RoomCreateRequest true "Data kamar"
+// @Success      201 {object} model.WebResponse{data=model.Room}
+// @Failure      401 {object} model.ErrorResponse "Token tidak ada, salah, atau kedaluwarsa"
+// @Failure      403 {object} model.ErrorResponse "Role tidak berhak mengakses endpoint ini"
+// @Failure      409 {object} model.ErrorResponse "ROOM_NUMBER_TAKEN: nomor kamar sudah ada"
+// @Failure      422 {object} model.ErrorResponse "Validasi gagal; detail per field ada di error.fields"
+// @Router       /rooms [post]
 func (s *RoomService) Create(c *fiber.Ctx) error {
 	var req model.RoomCreateRequest
 	if err := helper.ParseBody(c, &req); err != nil {
@@ -69,6 +108,22 @@ func (s *RoomService) Create(c *fiber.Ctx) error {
 	return helper.Created(c, "kamar berhasil dibuat", room)
 }
 
+// Update: PATCH /api/v1/rooms/:id (owner)
+//
+// @Summary      Mengubah kamar secara parsial (owner)
+// @Description  Status hanya boleh available atau maintenance; kamar occupied tidak boleh diubah statusnya.
+// @Tags         rooms
+// @Accept       json
+// @Produce      json
+// @Security      BearerAuth
+// @Param        body body model.RoomUpdateRequest true "Field yang diubah"
+// @Param        id path int true "ID kamar"
+// @Success      200 {object} model.WebResponse{data=model.Room}
+// @Failure      401 {object} model.ErrorResponse "Token tidak ada, salah, atau kedaluwarsa"
+// @Failure      403 {object} model.ErrorResponse "Role tidak berhak mengakses endpoint ini"
+// @Failure      404 {object} model.ErrorResponse "Data tidak ditemukan"
+// @Failure      422 {object} model.ErrorResponse "Validasi gagal; detail per field ada di error.fields"
+// @Router       /rooms/{id} [patch]
 func (s *RoomService) Update(c *fiber.Ctx) error {
 	id, err := helper.ParseID(c, "id")
 	if err != nil {
@@ -95,6 +150,20 @@ func (s *RoomService) Update(c *fiber.Ctx) error {
 	return helper.Success(c, fiber.StatusOK, "kamar berhasil diperbarui", updated)
 }
 
+// Delete: DELETE /api/v1/rooms/:id (owner)
+//
+// @Summary      Menghapus kamar (owner)
+// @Tags         rooms
+// @Accept       json
+// @Produce      json
+// @Security      BearerAuth
+// @Param        id path int true "ID kamar"
+// @Success      200 {object} model.WebResponse "Kamar berhasil dihapus"
+// @Failure      401 {object} model.ErrorResponse "Token tidak ada, salah, atau kedaluwarsa"
+// @Failure      403 {object} model.ErrorResponse "Role tidak berhak mengakses endpoint ini"
+// @Failure      404 {object} model.ErrorResponse "Data tidak ditemukan"
+// @Failure      409 {object} model.ErrorResponse "ROOM_IN_USE: kamar pernah dirujuk kontrak atau tiket"
+// @Router       /rooms/{id} [delete]
 func (s *RoomService) Delete(c *fiber.Ctx) error {
 	id, err := helper.ParseID(c, "id")
 	if err != nil {

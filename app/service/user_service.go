@@ -23,6 +23,18 @@ func NewUserService(pool *pgxpool.Pool, users repository.UserRepository, jwt *he
 	return &UserService{pool: pool, users: users, jwt: jwt}
 }
 
+// Register: POST /api/v1/auth/register. Akun baru SELALU berperan tenant.
+//
+// @Summary      Mendaftarkan akun baru
+// @Description  Role akun baru selalu tenant. Password minimal 8 karakter.
+// @Tags         auth
+// @Accept       json
+// @Produce      json
+// @Param        body body model.RegisterRequest true "Data akun baru"
+// @Success      201 {object} model.WebResponse{data=model.User}
+// @Failure      409 {object} model.ErrorResponse "EMAIL_TAKEN: email sudah dipakai"
+// @Failure      422 {object} model.ErrorResponse "Validasi gagal; detail per field ada di error.fields"
+// @Router       /auth/register [post]
 func (s *UserService) Register(c *fiber.Ctx) error {
 	var req model.RegisterRequest
 	if err := helper.ParseBody(c, &req); err != nil {
@@ -56,6 +68,18 @@ func (s *UserService) Register(c *fiber.Ctx) error {
 	return helper.Created(c, "registrasi berhasil", user)
 }
 
+// Login: POST /api/v1/auth/login.
+//
+// @Summary      Login dan mendapatkan access token
+// @Description  Email tidak ditemukan dan password salah dijawab sama (401).
+// @Tags         auth
+// @Accept       json
+// @Produce      json
+// @Param        body body model.LoginRequest true "Email dan password"
+// @Success      200 {object} model.WebResponse{data=model.LoginResponse}
+// @Failure      401 {object} model.ErrorResponse "Email atau password salah"
+// @Failure      422 {object} model.ErrorResponse "Validasi gagal; detail per field ada di error.fields"
+// @Router       /auth/login [post]
 func (s *UserService) Login(c *fiber.Ctx) error {
 	var req model.LoginRequest
 	if err := helper.ParseBody(c, &req); err != nil {
@@ -65,6 +89,9 @@ func (s *UserService) Login(c *fiber.Ctx) error {
 	if req.Email == "" || req.Password == "" {
 		return helper.Validation(map[string]string{"email": "wajib diisi", "password": "wajib diisi"})
 	}
+
+	// Email tidak ditemukan dan password salah dijawab sama persis,
+	// agar penyerang tidak dapat menebak email mana yang terdaftar.
 	user, err := s.users.FindByEmail(c.UserContext(), s.pool, req.Email)
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
@@ -88,6 +115,16 @@ func (s *UserService) Login(c *fiber.Ctx) error {
 	})
 }
 
+// Me: GET /api/v1/auth/me.
+//
+// @Summary      Profil pengguna yang login
+// @Tags         auth
+// @Accept       json
+// @Produce      json
+// @Security      BearerAuth
+// @Success      200 {object} model.WebResponse{data=model.User}
+// @Failure      401 {object} model.ErrorResponse "Token tidak ada, salah, atau kedaluwarsa"
+// @Router       /auth/me [get]
 func (s *UserService) Me(c *fiber.Ctx) error {
 	auth := helper.CurrentUser(c)
 	user, err := s.users.FindByID(c.UserContext(), s.pool, auth.UserID)
@@ -97,6 +134,8 @@ func (s *UserService) Me(c *fiber.Ctx) error {
 	return helper.Success(c, fiber.StatusOK, "profil berhasil diambil", user)
 }
 
+// EnsureOwner membuat akun owner awal bila belum ada. Dipanggil sekali saat
+// server menyala (lihat main.go), bukan lewat endpoint.
 func (s *UserService) EnsureOwner(ctx context.Context, name, email, password string) error {
 	hash, err := helper.HashPassword(password)
 	if err != nil {
@@ -109,6 +148,19 @@ func (s *UserService) EnsureOwner(ctx context.Context, name, email, password str
 	})
 }
 
+// UpdateMe: PATCH /api/v1/auth/me. Hanya nama dan telepon; role dan email tidak dapat diubah.
+//
+// @Summary      Mengubah nama dan telepon
+// @Description  Hanya nama dan telepon; field yang tidak dikirim tidak berubah.
+// @Tags         auth
+// @Accept       json
+// @Produce      json
+// @Security      BearerAuth
+// @Param        body body model.UpdateProfileRequest true "Field yang diubah"
+// @Success      200 {object} model.WebResponse{data=model.User}
+// @Failure      401 {object} model.ErrorResponse "Token tidak ada, salah, atau kedaluwarsa"
+// @Failure      422 {object} model.ErrorResponse "Validasi gagal; detail per field ada di error.fields"
+// @Router       /auth/me [patch]
 func (s *UserService) UpdateMe(c *fiber.Ctx) error {
 	var req model.UpdateProfileRequest
 	if err := helper.ParseBody(c, &req); err != nil {
@@ -137,6 +189,19 @@ func (s *UserService) UpdateMe(c *fiber.Ctx) error {
 	return helper.Success(c, fiber.StatusOK, "profil berhasil diperbarui", user)
 }
 
+// ChangePassword: POST /api/v1/auth/change-password.
+//
+// @Summary      Mengganti password
+// @Description  Password lama harus benar; password baru minimal 8 karakter dan berbeda.
+// @Tags         auth
+// @Accept       json
+// @Produce      json
+// @Security      BearerAuth
+// @Param        body body model.ChangePasswordRequest true "Password lama dan baru"
+// @Success      200 {object} model.WebResponse "Password berhasil diubah"
+// @Failure      401 {object} model.ErrorResponse "Token salah atau password lama salah"
+// @Failure      422 {object} model.ErrorResponse "Validasi gagal; detail per field ada di error.fields"
+// @Router       /auth/change-password [post]
 func (s *UserService) ChangePassword(c *fiber.Ctx) error {
 	var req model.ChangePasswordRequest
 	if err := helper.ParseBody(c, &req); err != nil {
@@ -164,6 +229,19 @@ func (s *UserService) ChangePassword(c *fiber.Ctx) error {
 	return helper.Success(c, fiber.StatusOK, "password berhasil diubah", nil)
 }
 
+// List: GET /api/v1/users?role=tenant (owner). Dipakai owner memilih penghuni saat membuat kontrak.
+//
+// @Summary      Daftar pengguna (owner)
+// @Description  Dipakai owner memilih penghuni saat membuat kontrak.
+// @Tags         users
+// @Accept       json
+// @Produce      json
+// @Security      BearerAuth
+// @Param        role query string false "Filter: owner atau tenant"
+// @Success      200 {object} model.WebResponse{data=[]model.User}
+// @Failure      401 {object} model.ErrorResponse "Token tidak ada, salah, atau kedaluwarsa"
+// @Failure      403 {object} model.ErrorResponse "Role tidak berhak mengakses endpoint ini"
+// @Router       /users [get]
 func (s *UserService) List(c *fiber.Ctx) error {
 	role := c.Query("role")
 	if role != "" && role != model.RoleOwner && role != model.RoleTenant {

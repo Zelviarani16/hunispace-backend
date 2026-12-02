@@ -11,7 +11,6 @@ import (
 	"hunispace/helper"
 )
 
-// LeaseService menangani kontrak sewa, termasuk pencegahan double booking kamar.
 type LeaseService struct {
 	pool   *pgxpool.Pool
 	tx     *repository.TxManager
@@ -31,12 +30,6 @@ func NewLeaseService(
 }
 
 // Create: POST /api/v1/leases (owner).
-//
-// Pencegahan double booking, tiga lapis:
-//  1. SELECT ... FOR UPDATE pada baris kamar: request kedua menunggu sampai
-//     request pertama selesai, lalu membaca status terbaru (occupied).
-//  2. Pemeriksaan status 'available' di kode.
-//  3. Indeks unik parsial leases_one_active_per_room di database.
 //
 // @Summary      Membuat kontrak sewa (owner)
 // @Description  Dalam satu transaksi: kontrak dibuat dan kamar menjadi occupied.

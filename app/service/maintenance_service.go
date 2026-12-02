@@ -31,7 +31,7 @@ func (s *MaintenanceService) Create(c *fiber.Ctx) error {
 	if err := helper.ParseBody(c, &req); err != nil {
 		return err
 	}
-	if fields := validateTicketCreate(&req); len(fields) > 0 {
+	if fields := ValidateTicketCreate(&req); len(fields) > 0 {
 		return helper.Validation(fields)
 	}
 
@@ -89,7 +89,7 @@ func (s *MaintenanceService) UpdateStatus(c *fiber.Ctx) error {
 	if err := helper.ParseBody(c, &req); err != nil {
 		return err
 	}
-	if fields := validateTicketStatus(req); len(fields) > 0 {
+	if fields := ValidateTicketStatus(req); len(fields) > 0 {
 		return helper.Validation(fields)
 	}
 
@@ -106,4 +106,20 @@ func (s *MaintenanceService) UpdateStatus(c *fiber.Ctx) error {
 			"tiket sudah diubah pihak lain; muat ulang tiket lalu coba lagi")
 	}
 	return helper.Success(c, fiber.StatusOK, "status tiket berhasil diperbarui", ticket)
+}
+
+func (s *MaintenanceService) Get(c *fiber.Ctx) error {
+	id, err := helper.ParseID(c, "id")
+	if err != nil {
+		return err
+	}
+	ticket, err := s.tickets.FindByID(c.UserContext(), s.pool, id)
+	if err != nil {
+		return lookupError(err, "tiket")
+	}
+	auth := helper.CurrentUser(c)
+	if auth.Role != model.RoleOwner && ticket.TenantID != auth.UserID {
+		return helper.NotFound("tiket tidak ditemukan")
+	}
+	return helper.Success(c, fiber.StatusOK, "tiket berhasil diambil", ticket)
 }

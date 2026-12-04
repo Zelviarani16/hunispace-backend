@@ -1,5 +1,5 @@
 # Tahap build
-FROM golang:1.24-alpine AS build
+FROM golang:1.26-alpine AS build
 WORKDIR /src
 # go.mod dan go.sum disalin lebih dulu agar layer dependency di-cache
 COPY go.mod go.sum ./

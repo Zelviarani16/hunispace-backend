@@ -18,12 +18,11 @@ import (
 	"hunispace/app/service"
 	"hunispace/config"
 	"hunispace/database"
-	_ "hunispace/docs" 
+	_ "hunispace/docs"
 	"hunispace/helper"
 	"hunispace/middleware"
 	"hunispace/route"
 )
-
 
 // @title                      API HuniSpace
 // @version                    1.2
@@ -67,9 +66,9 @@ func main() {
 	seedOwner(ctx, pool, jwtManager)
 
 	app := fiber.New(fiber.Config{AppName: "HuniSpace"})
-	app.Use(middleware.ErrorResponse()) 
-	app.Use(recover.New())
 	app.Use(logger.New())
+	app.Use(middleware.ErrorResponse())
+	app.Use(recover.New())
 
 	route.Setup(app, route.Deps{
 		Pool:   pool,

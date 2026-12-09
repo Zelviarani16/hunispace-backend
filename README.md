@@ -10,11 +10,11 @@ Repository: `https://github.com/Zelviarani16/hunispace-backend`
 
 ## Tim
 
-| Anggota | Peran | Modul |
+| Anggota | Peran | Modul / Tanggung Jawab |
 |---|---|---|
-| Zelvia Rani F.D.S. | **Git Master**, fondasi, review & merge | Config, database, helper, middleware, route, `users` |
-| Drefita Putri C. | Developer | `rooms` dan `leases` |
-| Putri Apriliana | Developer | `invoices` dan `maintenance_tickets` |
+| Zelvia Rani F.D.S. | **Git Master**, review & merge | Fondasi (`config`, `database`, `helper`, `middleware`, `route`, `main`), `users`, Docker, pemasangan Swagger, dokumen perancangan |
+| Drefita Putri C. | Developer | `rooms`, `leases`, `dashboard`, beserta anotasi Swagger modulnya |
+| Putri Apriliana | Developer | `invoices`, `maintenance_tickets`, beserta anotasi Swagger modulnya |
 
 ---
 
@@ -22,7 +22,7 @@ Repository: `https://github.com/Zelviarani16/hunispace-backend`
 
 Pengelolaan rumah kos umumnya masih manual: ketersediaan kamar dicatat di buku atau pesan singkat, tagihan bulanan ditagih satu per satu, bukti pembayaran dikirim lewat chat, dan keluhan kerusakan fasilitas mudah terlewat. Akibatnya data tidak terpusat, kamar dapat tersewa ganda, tagihan dapat tercatat dua kali, dan progres perbaikan sulit dipantau oleh penghuni maupun pemilik.
 
-HuniSpace mendigitalisasi proses tersebut lewat REST API yang dapat diintegrasikan ke aplikasi web maupun mobile.
+HuniSpace mendigitalisasi proses tersebut lewat REST API yang dapat diintegrasikan ke aplikasi web.
 
 ---
 
@@ -220,7 +220,7 @@ Awalan `/api/v1` kecuali `/health`. Semua response berbentuk `{"success": bool, 
 
 | Kebutuhan | Teknologi |
 |---|---|
-| Bahasa | Go 1.24 |
+| Bahasa | Go 1.26 |
 | HTTP | Fiber v2 |
 | Database | PostgreSQL via pgx v5 (`pgxpool`) |
 | Autentikasi | JWT HS256 + bcrypt |
@@ -307,6 +307,23 @@ $res = Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/v1/auth/log
 Invoke-RestMethod -Uri http://localhost:3000/api/v1/rooms -Headers @{ Authorization = "Bearer $($res.data.access_token)" }
 ```
 
+### Pengujian (Unit Test, Integration Test & Postman)
+
+1. **Unit test aturan bisnis murni** (tanpa database, memakai *table-driven test* di `tests/`):
+
+```powershell
+go test ./...
+```
+
+2. **Integration test HTTP hingga PostgreSQL asli** (tag `integration`, termasuk simulasi *concurrent double booking* & tagihan ganda; wajib memakai database berakhiran `_test` karena tabel akan dikosongkan):
+
+```powershell
+$env:TEST_DATABASE_URL="postgres://postgres:PASSWORD@localhost:5432/hunispace_test?sslmode=disable"
+go test -tags integration -race -shuffle=on ./tests/integration/...
+```
+
+3. **Koleksi Postman:** Menggunakan 95 skenario positif & negatif dan menjalankan melalui **Collection Runner** terhadap server yang sedang berjalan.
+
 ---
 
 ## Dokumentasi Tim
@@ -328,9 +345,9 @@ Proyek ini menerapkan kebijakan **1 Anggota = 1 Branch Permanen** dari awal hing
 
 | Anggota | Nama Branch | Modul Tanggung Jawab |
 |---|---|---|
-| Zelvia Rani F.D.S. | `zelvia` | Fondasi (Config, DB, Middleware, Route), Modul `users`, Docker, Integrasi |
-| Drefita Putri C. | `drefita` | Modul `rooms`, `leases`, `dashboard`, dan dokumentasi Swagger UI |
-| Putri Apriliana | `putri` | Modul `invoices`, `maintenance_tickets`, dan dokumentasi API Markdown |
+| Zelvia Rani F.D.S. | `zelvia` | Fondasi (`config`, `database`, `helper`, `middleware`, `route`, `main`), Modul `users`, Docker, pemasangan Swagger, review & merge, Integrasi |
+| Drefita Putri C. | `drefita` | Modul `rooms`, `leases`, `dashboard`, beserta anotasi Swagger modulnya |
+| Putri Apriliana | `putri` | Modul `invoices`, `maintenance_tickets`, anotasi Swagger modulnya, dan dokumentasi API Markdown |
 
 ### Siklus Integrasi Branch:
 

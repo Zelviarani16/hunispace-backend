@@ -22,6 +22,7 @@ import (
 	"hunispace/helper"
 	"hunispace/middleware"
 	"hunispace/route"
+	"hunispace/cache"
 )
 
 // @title                      API HuniSpace
@@ -50,6 +51,11 @@ func main() {
 	}
 	defer pool.Close()
 
+	rdb := cache.New(ctx, config.GetEnv("REDIS_ADDR", ""), config.GetEnv("REDIS_PASSWORD", ""), config.GetEnvInt("REDIS_DB", 0))
+	if rdb != nil {
+		defer rdb.Close()
+	}
+
 	if config.GetEnv("AUTO_MIGRATE", "true") == "true" {
 		if err := database.Migrate(ctx, pool, config.GetEnv("MIGRATIONS_DIR", "")); err != nil {
 			log.Fatalf("migration gagal: %v", err)
@@ -77,6 +83,10 @@ func main() {
 		Auth:   middleware.RequireAuth(jwtManager),
 		Owner:  middleware.RequireRole(model.RoleOwner),
 		Tenant: middleware.RequireRole(model.RoleTenant),
+		Redis:  rdb,
+		LoginLimit: middleware.RateLimit(rdb, "login",
+			config.GetEnvInt("LOGIN_RATE_LIMIT", 10),
+			time.Duration(config.GetEnvInt("LOGIN_RATE_WINDOW_SECONDS", 60))*time.Second),
 	})
 
 	port := config.GetEnv("APP_PORT", "3000")

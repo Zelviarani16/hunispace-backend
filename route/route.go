@@ -9,11 +9,15 @@ import (
 
 	"hunispace/app/repository"
 	"hunispace/helper"
+	"github.com/redis/go-redis/v9"
 )
 
 type Deps struct {
 	Pool *pgxpool.Pool
 	Tx   *repository.TxManager
+	Redis      *redis.Client           
+	LoginLimit func(*fiber.Ctx) error  
+
 
 	Auth   func(*fiber.Ctx) error
 	Owner  func(*fiber.Ctx) error
@@ -31,6 +35,10 @@ func register(r registrar) {
 }
 
 func Setup(app *fiber.App, d Deps) {
+	if d.LoginLimit == nil {
+		d.LoginLimit = func(c *fiber.Ctx) error { return c.Next() }
+	}
+
 	app.Get("/health", func(c *fiber.Ctx) error {
 		ctx, cancel := context.WithTimeout(c.UserContext(), 2*time.Second)
 		defer cancel()

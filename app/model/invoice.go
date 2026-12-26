@@ -24,7 +24,6 @@ type Invoice struct {
 	CreatedAt     time.Time  `json:"created_at"`
 }
 
-// InvoiceCreateRequest: billing_period berbentuk "2026-11", due_date "YYYY-MM-DD".
 type InvoiceCreateRequest struct {
 	LeaseID       int64   `json:"lease_id"`
 	BillingPeriod string  `json:"billing_period"`
@@ -37,12 +36,18 @@ type InvoicePayRequest struct {
 	ProofURL      string `json:"proof_url"`
 }
 
-// InvoiceRejectRequest berisi alasan owner menolak bukti pembayaran.
 type InvoiceRejectRequest struct {
 	Note string `json:"note"`
 }
 
-// OverdueResult adalah isi data pada POST /invoices/mark-overdue.
 type OverdueResult struct {
 	Updated int64 `json:"updated" example:"3"`
+}
+
+type InvoiceGenerateRequest struct {
+	BillingPeriod string `json:"billing_period" example:"2026-12"`
+}
+
+type GenerateResult struct {
+	Created int64 `json:"created" example:"5"`
 }

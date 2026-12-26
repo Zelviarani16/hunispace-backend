@@ -46,7 +46,16 @@ func Setup(app *fiber.App, d Deps) {
 			return helper.NewError(fiber.StatusServiceUnavailable,
 				helper.CodeServiceUnavailable, "database tidak dapat dihubungi")
 		}
-		return helper.Success(c, fiber.StatusOK, "HuniSpace berjalan", fiber.Map{"database": "ok"})
+		redisStatus := "disabled"
+		if d.Redis != nil {
+			if err := d.Redis.Ping(ctx).Err(); err != nil {
+				redisStatus = "down"
+			} else {
+				redisStatus = "ok"
+			}
+		}
+		return helper.Success(c, fiber.StatusOK, "HuniSpace berjalan",
+			fiber.Map{"database": "ok", "redis": redisStatus})
 	})
 
 	SetupSwagger(app)

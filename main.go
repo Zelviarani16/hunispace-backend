@@ -12,6 +12,10 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/logger"
 	"github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/jackc/pgx/v5/pgxpool"
+	_ "time/tzdata" 
+
+	"github.com/gofiber/fiber/v2/middleware/cors"
+	"hunispace/scheduler"
 
 	"hunispace/app/model"
 	"hunispace/app/repository"
@@ -72,6 +76,12 @@ func main() {
 	seedOwner(ctx, pool, jwtManager)
 
 	app := fiber.New(fiber.Config{AppName: "HuniSpace"})
+	app.Use(cors.New(cors.Config{
+		AllowOrigins: config.GetEnv("CORS_ALLOW_ORIGINS", "http://localhost:5173,http://localhost:3000"),
+		AllowMethods: "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+		AllowHeaders: "Origin,Content-Type,Accept,Authorization",
+		MaxAge:       600,
+	}))
 	app.Use(logger.New())
 	app.Use(middleware.ErrorResponse())
 	app.Use(recover.New())
@@ -88,6 +98,24 @@ func main() {
 			config.GetEnvInt("LOGIN_RATE_LIMIT", 10),
 			time.Duration(config.GetEnvInt("LOGIN_RATE_WINDOW_SECONDS", 60))*time.Second),
 	})
+
+	if config.GetEnv("SCHEDULER_ENABLED", "true") == "true" {
+		loc, err := time.LoadLocation(config.GetEnv("SCHEDULER_TZ", "Asia/Jakarta"))
+		if err != nil {
+			log.Fatalf("SCHEDULER_TZ tidak valid: %v", err)
+		}
+		sch := scheduler.New(
+			rdb,
+			service.NewInvoiceService(pool, repository.NewLeaseRepository(), repository.NewInvoiceRepository()),
+			loc,
+			config.GetEnv("SCHEDULER_CRON", "5 7 * * *"),
+			config.GetEnvInt("BILLING_DUE_DAY", 10),
+		)
+		if err := sch.Start(); err != nil {
+			log.Fatalf("scheduler: %v", err)
+		}
+		defer sch.Stop(30 * time.Second)
+	}
 
 	port := config.GetEnv("APP_PORT", "3000")
 	go func() {

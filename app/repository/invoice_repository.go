@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"hunispace/app/model"
+	"time"
 )
 
 // InvoiceRepository adalah kontrak akses data tagihan.
@@ -12,17 +13,11 @@ type InvoiceRepository interface {
 	FindByID(ctx context.Context, db DBTX, id int64) (model.Invoice, error)
 	FindAll(ctx context.Context, db DBTX, status string) ([]model.Invoice, error)
 	FindByTenant(ctx context.Context, db DBTX, tenantID int64) ([]model.Invoice, error)
-	// MarkPendingVerification mengubah tagihan milik tenantID dari unpaid/overdue
-	// menjadi pending_verification. Pemeriksaan status dan perubahan terjadi dalam
-	// SATU statement, sehingga double-submit hanya berhasil sekali.
-	// Mengembalikan false bila tidak ada baris yang berubah.
 	MarkPendingVerification(ctx context.Context, db DBTX, id, tenantID int64, method, proofURL string) (bool, error)
-	// MarkPaid mengubah pending_verification menjadi paid (atomik). false bila tidak ada baris yang berubah.
 	MarkPaid(ctx context.Context, db DBTX, id int64) (bool, error)
-	// Reject mengembalikan pending_verification menjadi unpaid beserta alasannya (atomik).
 	Reject(ctx context.Context, db DBTX, id int64, note string) (bool, error)
-	// MarkOverdue menandai tagihan unpaid yang lewat jatuh tempo; mengembalikan jumlah baris.
 	MarkOverdue(ctx context.Context, db DBTX) (int64, error)
+	GenerateForPeriod(ctx context.Context, db DBTX, period string, periodStart, periodEnd, dueDate time.Time) (int64, error)
 }
 
 type invoicePostgresRepository struct{}
@@ -138,6 +133,30 @@ func (r *invoicePostgresRepository) MarkOverdue(ctx context.Context, db DBTX) (i
 	tag, err := db.Exec(ctx,
 		`UPDATE invoices SET status = 'overdue'
 		 WHERE status = 'unpaid' AND due_date < CURRENT_DATE`)
+	if err != nil {
+		return 0, err
+	}
+	return tag.RowsAffected(), nil
+}
+
+func (r *invoicePostgresRepository) GenerateForPeriod(
+	ctx context.Context, db DBTX, period string, periodStart, periodEnd, dueDate time.Time,
+) (int64, error) {
+	tag, err := db.Exec(ctx,
+		`INSERT INTO invoices (lease_id, invoice_number, billing_period, amount, due_date)
+		 SELECT l.id,
+		        'INV-' || replace($1::text, '-', '') || '-' || l.id || '-' ||
+		            upper(substr(md5(random()::text || l.id::text), 1, 6)),
+		        $1::text,
+		        r.monthly_price,
+		        $4::date
+		 FROM leases l
+		 JOIN rooms r ON r.id = l.room_id
+		 WHERE l.status = 'active'
+		   AND l.start_date <= $3::date
+		   AND l.end_date   >= $2::date
+		 ON CONFLICT DO NOTHING`,
+		period, periodStart, periodEnd, dueDate)
 	if err != nil {
 		return 0, err
 	}

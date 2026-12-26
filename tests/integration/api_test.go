@@ -189,3 +189,55 @@ func TestMaintenanceAndDashboard(t *testing.T) {
 		t.Errorf("dashboard tenant: want 403, got %d", code)
 	}
 }
+
+func TestGenerateMonthlyInvoices(t *testing.T) {
+	reset(t)
+	owner := login(t, ownerEmail, ownerPassword)
+	tenantID, _ := registerTenant(t, "budi@test.local")
+	roomID := createRoom(t, owner, "A1")
+	if code, res := createLease(t, owner, tenantID, roomID); code != http.StatusCreated {
+		t.Fatalf("lease: %d %v", code, res)
+	}
+
+	generate := func(period string) int {
+		code, res := call(t, http.MethodPost, "/api/v1/invoices/generate", owner,
+			map[string]string{"billing_period": period})
+		if code != http.StatusOK {
+			t.Errorf("generate %s: want 200, got %d %v", period, code, res)
+			return -1
+		}
+		return int(data(res)["created"].(float64))
+	}
+
+	if n := generate("2026-05"); n != 1 {
+		t.Fatalf("pertama: want 1 tagihan baru, got %d", n)
+	}
+	if n := generate("2026-05"); n != 0 {
+		t.Fatalf("kedua (idempotent): want 0, got %d", n)
+	}
+
+	const workers = 5
+	results := make([]int, workers)
+	var wg sync.WaitGroup
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			results[i] = generate("2026-06")
+		}(i)
+	}
+	wg.Wait()
+	total := 0
+	for _, n := range results {
+		total += n
+	}
+	if total != 1 {
+		t.Fatalf("serentak: total tagihan baru harus 1, got %v", results)
+	}
+
+	code, res := call(t, http.MethodPost, "/api/v1/invoices/generate", owner,
+		map[string]string{"billing_period": "bukan-periode"})
+	if code != http.StatusUnprocessableEntity {
+		t.Errorf("periode salah: want 422, got %d %v", code, res)
+	}
+}

@@ -59,6 +59,7 @@ func Setup(app *fiber.App, d Deps) {
 	})
 
 	SetupSwagger(app)
+	SetupUploads(app)
 
 	api := app.Group("/api/v1")
 	for _, r := range registrars {

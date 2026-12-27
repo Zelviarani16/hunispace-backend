@@ -4,6 +4,7 @@ type WebResponse struct {
 	Success bool       `json:"success"`
 	Message string     `json:"message"`
 	Data    any        `json:"data,omitempty"`
+	Meta    *PageMeta  `json:"meta,omitempty"`
 	Error   *ErrorBody `json:"error,omitempty"`
 }
 

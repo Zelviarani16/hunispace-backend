@@ -103,7 +103,10 @@ func (s *MaintenanceService) Mine(c *fiber.Ctx) error {
 // @Produce      json
 // @Security      BearerAuth
 // @Param        status query string false "Filter: open, in_progress, resolved"
+// @Param        page query int false "Halaman, mulai dari 1" default(1)
+// @Param        per_page query int false "Jumlah per halaman (1-100)" default(20)
 // @Success      200 {object} model.WebResponse{data=[]model.Ticket}
+// @Failure      400 {object} model.ErrorResponse "Parameter page, per_page, atau status tidak valid"
 // @Failure      401 {object} model.ErrorResponse "Token tidak ada, salah, atau kedaluwarsa"
 // @Failure      403 {object} model.ErrorResponse "Role tidak berhak mengakses endpoint ini"
 // @Router       /tickets [get]
@@ -112,11 +115,16 @@ func (s *MaintenanceService) List(c *fiber.Ctx) error {
 	if status != "" && !validTicketStatus(status) {
 		return helper.BadRequest("status harus open, in_progress, atau resolved")
 	}
+	page, err := helper.ParsePage(c)
+	if err != nil {
+		return err
+	}
 	tickets, err := s.tickets.FindAll(c.UserContext(), s.pool, status)
 	if err != nil {
 		return helper.Internal(err)
 	}
-	return helper.Success(c, fiber.StatusOK, "daftar keluhan berhasil diambil", tickets)
+	items, meta := model.Paginate(tickets, page)
+	return helper.SuccessPaged(c, fiber.StatusOK, "daftar keluhan berhasil diambil", items, meta)
 }
 
 // UpdateStatus: PATCH /api/v1/tickets/:id/status (owner).
@@ -159,7 +167,6 @@ func (s *MaintenanceService) UpdateStatus(c *fiber.Ctx) error {
 		if !errors.Is(err, repository.ErrNotFound) {
 			return helper.Internal(err)
 		}
-		// Tidak ada baris yang berubah: tiketnya tidak ada, atau versinya basi.
 		if _, findErr := s.tickets.FindByID(ctx, s.pool, id); findErr != nil {
 			return lookupError(findErr, "tiket")
 		}

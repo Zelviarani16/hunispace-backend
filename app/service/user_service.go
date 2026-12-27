@@ -238,7 +238,10 @@ func (s *UserService) ChangePassword(c *fiber.Ctx) error {
 // @Produce      json
 // @Security      BearerAuth
 // @Param        role query string false "Filter: owner atau tenant"
+// @Param        page query int false "Halaman, mulai dari 1" default(1)
+// @Param        per_page query int false "Jumlah per halaman (1-100)" default(20)
 // @Success      200 {object} model.WebResponse{data=[]model.User}
+// @Failure      400 {object} model.ErrorResponse "Parameter page, per_page, atau status tidak valid"
 // @Failure      401 {object} model.ErrorResponse "Token tidak ada, salah, atau kedaluwarsa"
 // @Failure      403 {object} model.ErrorResponse "Role tidak berhak mengakses endpoint ini"
 // @Router       /users [get]
@@ -247,9 +250,14 @@ func (s *UserService) List(c *fiber.Ctx) error {
 	if role != "" && role != model.RoleOwner && role != model.RoleTenant {
 		return helper.BadRequest("role harus owner atau tenant")
 	}
+	page, err := helper.ParsePage(c)
+	if err != nil {
+		return err
+	}
 	users, err := s.users.FindAll(c.UserContext(), s.pool, role)
 	if err != nil {
 		return helper.Internal(err)
 	}
-	return helper.Success(c, fiber.StatusOK, "daftar pengguna berhasil diambil", users)
+	items, meta := model.Paginate(users, page)
+	return helper.SuccessPaged(c, fiber.StatusOK, "daftar pengguna berhasil diambil", items, meta)
 }

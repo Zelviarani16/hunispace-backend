@@ -5,6 +5,7 @@ import (
 
 	"hunispace/app/model"
 	"time"
+	"fmt"
 )
 
 // InvoiceRepository adalah kontrak akses data tagihan.
@@ -18,6 +19,7 @@ type InvoiceRepository interface {
 	Reject(ctx context.Context, db DBTX, id int64, note string) (bool, error)
 	MarkOverdue(ctx context.Context, db DBTX) (int64, error)
 	GenerateForPeriod(ctx context.Context, db DBTX, period string, periodStart, periodEnd, dueDate time.Time) (int64, error)
+	FindPage(ctx context.Context, db DBTX, status string, limit, offset int) ([]model.Invoice, int64, error)
 }
 
 type invoicePostgresRepository struct{}
@@ -161,4 +163,31 @@ func (r *invoicePostgresRepository) GenerateForPeriod(
 		return 0, err
 	}
 	return tag.RowsAffected(), nil
+}
+
+func (r *invoicePostgresRepository) FindPage(ctx context.Context, db DBTX, status string, limit, offset int) ([]model.Invoice, int64, error) {
+	where := ""
+	args := []any{}
+	if status != "" {
+		where = ` WHERE status = $1`
+		args = append(args, status)
+	}
+
+	var total int64
+	if err := db.QueryRow(ctx, `SELECT count(*) FROM invoices`+where, args...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+
+	args = append(args, limit, offset)
+	query := `SELECT ` +invoiceColumns + ` FROM invoices` + where + 
+	     fmt.Sprintf(` ORDER BY due_date DESC, id DESC LIMIT $%d OFFSET $%d`, len(args)-1, len(args))
+	rows, err := db.Query(ctx, query, args...)
+	if err != nil {
+		return nil, 0, err
+	}
+	items, err := collect(rows, scanInvoice)
+	if err != nil {
+		return nil, 0, err
+	}
+	return items, total, nil
 }

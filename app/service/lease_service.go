@@ -155,7 +155,10 @@ func (s *LeaseService) End(c *fiber.Ctx) error {
 // @Produce      json
 // @Security      BearerAuth
 // @Param        status query string false "Filter: active atau ended"
+// @Param        page query int false "Halaman, mulai dari 1" default(1)
+// @Param        per_page query int false "Jumlah per halaman (1-100)" default(20)
 // @Success      200 {object} model.WebResponse{data=[]model.Lease}
+// @Failure      400 {object} model.ErrorResponse "Parameter page, per_page, atau status tidak valid"
 // @Failure      401 {object} model.ErrorResponse "Token tidak ada, salah, atau kedaluwarsa"
 // @Failure      403 {object} model.ErrorResponse "Role tidak berhak mengakses endpoint ini"
 // @Router       /leases [get]
@@ -164,11 +167,16 @@ func (s *LeaseService) List(c *fiber.Ctx) error {
 	if status != "" && status != model.LeaseActive && status != model.LeaseEnded {
 		return helper.BadRequest("status harus active atau ended")
 	}
+	page, err := helper.ParsePage(c)
+	if err != nil {
+		return err
+	}
 	leases, err := s.leases.FindAll(c.UserContext(), s.pool, status)
 	if err != nil {
 		return helper.Internal(err)
 	}
-	return helper.Success(c, fiber.StatusOK, "daftar kontrak berhasil diambil", leases)
+	items, meta := model.Paginate(leases, page)
+	return helper.SuccessPaged(c, fiber.StatusOK, "daftar kontrak berhasil diambil", items, meta)
 }
 
 // Mine: GET /api/v1/leases/mine (tenant). Hanya kontrak milik pengguna yang login.

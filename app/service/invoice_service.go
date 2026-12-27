@@ -92,7 +92,10 @@ func (s *InvoiceService) Create(c *fiber.Ctx) error {
 // @Produce      json
 // @Security      BearerAuth
 // @Param        status query string false "Filter: unpaid, pending_verification, paid, overdue"
+// @Param        page query int false "Halaman, mulai dari 1" default(1)
+// @Param        per_page query int false "Jumlah per halaman (1-100)" default(20)
 // @Success      200 {object} model.WebResponse{data=[]model.Invoice}
+// @Failure      400 {object} model.ErrorResponse "Parameter page, per_page, atau status tidak valid"
 // @Failure      401 {object} model.ErrorResponse "Token tidak ada, salah, atau kedaluwarsa"
 // @Failure      403 {object} model.ErrorResponse "Role tidak berhak mengakses endpoint ini"
 // @Router       /invoices [get]
@@ -103,11 +106,19 @@ func (s *InvoiceService) List(c *fiber.Ctx) error {
 	default:
 		return helper.BadRequest("status harus unpaid, pending_verification, paid, atau overdue")
 	}
-	invoices, err := s.invoices.FindAll(c.UserContext(), s.pool, status)
+	page, err := helper.ParsePage(c)
+	if err != nil {
+		return err
+	}
+	invoices, total, err := s.invoices.FindPage(c.UserContext(), s.pool, status, page.PerPage, page.Offset())
 	if err != nil {
 		return helper.Internal(err)
 	}
-	return helper.Success(c, fiber.StatusOK, "daftar tagihan berhasil diambil", invoices)
+	if invoices == nil {
+		invoices = []model.Invoice{}
+	}
+	return helper.SuccessPaged(c, fiber.StatusOK, "daftar tagihan berhasil diambil", 
+	    invoices, model.NewPageMeta(page, total))
 }
 
 // Mine: GET /api/v1/invoices/mine (tenant)
@@ -116,7 +127,7 @@ func (s *InvoiceService) List(c *fiber.Ctx) error {
 // @Tags         invoices
 // @Accept       json
 // @Produce      json
-// @Security      BearerAuth
+// @Security     BearerAuth
 // @Success      200 {object} model.WebResponse{data=[]model.Invoice}
 // @Failure      401 {object} model.ErrorResponse "Token tidak ada, salah, atau kedaluwarsa"
 // @Failure      403 {object} model.ErrorResponse "Role tidak berhak mengakses endpoint ini"

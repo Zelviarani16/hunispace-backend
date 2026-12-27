@@ -50,6 +50,12 @@ definitions:
         example: false
         type: boolean
     type: object
+  model.GenerateResult:
+    properties:
+      created:
+        example: 5
+        type: integer
+    type: object
   model.Invoice:
     properties:
       amount:
@@ -87,6 +93,12 @@ definitions:
         type: string
       lease_id:
         type: integer
+    type: object
+  model.InvoiceGenerateRequest:
+    properties:
+      billing_period:
+        example: 2026-12
+        type: string
     type: object
   model.InvoicePayRequest:
     properties:
@@ -149,6 +161,21 @@ definitions:
   model.OverdueResult:
     properties:
       updated:
+        example: 3
+        type: integer
+    type: object
+  model.PageMeta:
+    properties:
+      page:
+        example: 1
+        type: integer
+      per_page:
+        example: 20
+        type: integer
+      total:
+        example: 57
+        type: integer
+      total_pages:
         example: 3
         type: integer
     type: object
@@ -250,6 +277,18 @@ definitions:
       phone_number:
         type: string
     type: object
+  model.UploadResult:
+    properties:
+      content_type:
+        example: image/jpeg
+        type: string
+      size:
+        example: 183422
+        type: integer
+      url:
+        example: /uploads/proofs/3f9a1c0b7d2e4a5f8b6c1d0e9a7b3c2d.jpg
+        type: string
+    type: object
   model.User:
     properties:
       created_at:
@@ -272,6 +311,8 @@ definitions:
         $ref: '#/definitions/model.ErrorBody'
       message:
         type: string
+      meta:
+        $ref: '#/definitions/model.PageMeta'
       success:
         type: boolean
     type: object
@@ -488,6 +529,16 @@ paths:
         in: query
         name: status
         type: string
+      - default: 1
+        description: Halaman, mulai dari 1
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: Jumlah per halaman (1-100)
+        in: query
+        name: per_page
+        type: integer
       produces:
       - application/json
       responses:
@@ -502,6 +553,10 @@ paths:
                     $ref: '#/definitions/model.Invoice'
                   type: array
               type: object
+        "400":
+          description: Parameter page, per_page, atau status tidak valid
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
         "401":
           description: Token tidak ada, salah, atau kedaluwarsa
           schema:
@@ -752,6 +807,48 @@ paths:
       summary: Verifikasi pembayaran (owner)
       tags:
       - invoices
+  /invoices/generate:
+    post:
+      consumes:
+      - application/json
+      description: 'Membuat tagihan untuk semua kontrak aktif pada satu periode (nilai
+        = harga kamar). Body boleh kosong (bulan ini). Aman dipanggil berulang: tagihan
+        yang sudah ada dilewati.'
+      parameters:
+      - description: Periode (opsional)
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/model.InvoiceGenerateRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.GenerateResult'
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Role tidak berhak mengakses endpoint ini
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "422":
+          description: Validasi gagal; detail per field ada di error.fields
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Menerbitkan tagihan bulanan otomatis (owner)
+      tags:
+      - invoices
   /invoices/mark-overdue:
     post:
       consumes:
@@ -824,6 +921,16 @@ paths:
         in: query
         name: status
         type: string
+      - default: 1
+        description: Halaman, mulai dari 1
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: Jumlah per halaman (1-100)
+        in: query
+        name: per_page
+        type: integer
       produces:
       - application/json
       responses:
@@ -838,6 +945,10 @@ paths:
                     $ref: '#/definitions/model.Lease'
                   type: array
               type: object
+        "400":
+          description: Parameter page, per_page, atau status tidak valid
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
         "401":
           description: Token tidak ada, salah, atau kedaluwarsa
           schema:
@@ -1025,6 +1136,16 @@ paths:
         in: query
         name: status
         type: string
+      - default: 1
+        description: Halaman, mulai dari 1
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: Jumlah per halaman (1-100)
+        in: query
+        name: per_page
+        type: integer
       produces:
       - application/json
       responses:
@@ -1039,6 +1160,10 @@ paths:
                     $ref: '#/definitions/model.Room'
                   type: array
               type: object
+        "400":
+          description: Parameter page, per_page, atau status tidak valid
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
         "401":
           description: Token tidak ada, salah, atau kedaluwarsa
           schema:
@@ -1223,6 +1348,16 @@ paths:
         in: query
         name: status
         type: string
+      - default: 1
+        description: Halaman, mulai dari 1
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: Jumlah per halaman (1-100)
+        in: query
+        name: per_page
+        type: integer
       produces:
       - application/json
       responses:
@@ -1237,6 +1372,10 @@ paths:
                     $ref: '#/definitions/model.Ticket'
                   type: array
               type: object
+        "400":
+          description: Parameter page, per_page, atau status tidak valid
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
         "401":
           description: Token tidak ada, salah, atau kedaluwarsa
           schema:
@@ -1416,6 +1555,47 @@ paths:
       summary: Tiket milik sendiri (tenant)
       tags:
       - tickets
+  /uploads/proofs:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Form multipart dengan field file (JPG, PNG, atau WEBP, maksimal
+        2 MB). Mengembalikan url yang dipakai sebagai proof_url saat membayar tagihan.
+      parameters:
+      - description: Gambar bukti pembayaran
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/model.WebResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.UploadResult'
+              type: object
+        "401":
+          description: Token tidak ada, salah, atau kedaluwarsa
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Role tidak berhak mengakses endpoint ini
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "422":
+          description: Berkas tidak ada, terlalu besar, atau bukan gambar
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Unggah bukti pembayaran (tenant)
+      tags:
+      - uploads
   /users:
     get:
       consumes:
@@ -1426,6 +1606,16 @@ paths:
         in: query
         name: role
         type: string
+      - default: 1
+        description: Halaman, mulai dari 1
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: Jumlah per halaman (1-100)
+        in: query
+        name: per_page
+        type: integer
       produces:
       - application/json
       responses:
@@ -1440,6 +1630,10 @@ paths:
                     $ref: '#/definitions/model.User'
                   type: array
               type: object
+        "400":
+          description: Parameter page, per_page, atau status tidak valid
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
         "401":
           description: Token tidak ada, salah, atau kedaluwarsa
           schema:

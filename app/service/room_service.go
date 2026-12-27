@@ -30,7 +30,10 @@ func NewRoomService(pool *pgxpool.Pool, rooms repository.RoomRepository) *RoomSe
 // @Produce      json
 // @Security      BearerAuth
 // @Param        status query string false "Filter: available, occupied, maintenance"
+// @Param        page query int false "Halaman, mulai dari 1" default(1)
+// @Param        per_page query int false "Jumlah per halaman (1-100)" default(20)
 // @Success      200 {object} model.WebResponse{data=[]model.Room}
+// @Failure      400 {object} model.ErrorResponse "Parameter page, per_page, atau status tidak valid"
 // @Failure      401 {object} model.ErrorResponse "Token tidak ada, salah, atau kedaluwarsa"
 // @Router       /rooms [get]
 func (s *RoomService) List(c *fiber.Ctx) error {
@@ -38,11 +41,16 @@ func (s *RoomService) List(c *fiber.Ctx) error {
 	if status != "" && !validRoomStatus(status) {
 		return helper.BadRequest("status harus available, occupied, atau maintenance")
 	}
+	page, err := helper.ParsePage(c)
+	if err != nil {
+		return err
+	}
 	rooms, err := s.rooms.FindAll(c.UserContext(), s.pool, status)
 	if err != nil {
 		return helper.Internal(err)
 	}
-	return helper.Success(c, fiber.StatusOK, "daftar kamar berhasil diambil", rooms)
+	items, meta := model.Paginate(rooms, page)
+	return helper.SuccessPaged(c, fiber.StatusOK, "daftar kamar berhasil diambil", items, meta)
 }
 
 // Get: GET /api/v1/rooms/:id

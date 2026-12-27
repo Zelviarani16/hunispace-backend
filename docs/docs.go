@@ -364,6 +364,20 @@ const docTemplate = `{
                         "description": "Filter: unpaid, pending_verification, paid, overdue",
                         "name": "status",
                         "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Halaman, mulai dari 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Jumlah per halaman (1-100)",
+                        "name": "per_page",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -386,6 +400,12 @@ const docTemplate = `{
                                     }
                                 }
                             ]
+                        }
+                    },
+                    "400": {
+                        "description": "Parameter page, per_page, atau status tidak valid",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     },
                     "401": {
@@ -469,6 +489,74 @@ const docTemplate = `{
                     },
                     "409": {
                         "description": "LEASE_NOT_ACTIVE atau INVOICE_ALREADY_EXISTS",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Validasi gagal; detail per field ada di error.fields",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/invoices/generate": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Membuat tagihan untuk semua kontrak aktif pada satu periode (nilai = harga kamar). Body boleh kosong (bulan ini). Aman dipanggil berulang: tagihan yang sudah ada dilewati.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "invoices"
+                ],
+                "summary": "Menerbitkan tagihan bulanan otomatis (owner)",
+                "parameters": [
+                    {
+                        "description": "Periode (opsional)",
+                        "name": "body",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/model.InvoiceGenerateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/model.WebResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/model.GenerateResult"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Token tidak ada, salah, atau kedaluwarsa",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Role tidak berhak mengakses endpoint ini",
                         "schema": {
                             "$ref": "#/definitions/model.ErrorResponse"
                         }
@@ -922,6 +1010,20 @@ const docTemplate = `{
                         "description": "Filter: active atau ended",
                         "name": "status",
                         "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Halaman, mulai dari 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Jumlah per halaman (1-100)",
+                        "name": "per_page",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -944,6 +1046,12 @@ const docTemplate = `{
                                     }
                                 }
                             ]
+                        }
+                    },
+                    "400": {
+                        "description": "Parameter page, per_page, atau status tidak valid",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     },
                     "401": {
@@ -1258,6 +1366,20 @@ const docTemplate = `{
                         "description": "Filter: available, occupied, maintenance",
                         "name": "status",
                         "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Halaman, mulai dari 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Jumlah per halaman (1-100)",
+                        "name": "per_page",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -1280,6 +1402,12 @@ const docTemplate = `{
                                     }
                                 }
                             ]
+                        }
+                    },
+                    "400": {
+                        "description": "Parameter page, per_page, atau status tidak valid",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     },
                     "401": {
@@ -1585,6 +1713,20 @@ const docTemplate = `{
                         "description": "Filter: open, in_progress, resolved",
                         "name": "status",
                         "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Halaman, mulai dari 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Jumlah per halaman (1-100)",
+                        "name": "per_page",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -1607,6 +1749,12 @@ const docTemplate = `{
                                     }
                                 }
                             ]
+                        }
+                    },
+                    "400": {
+                        "description": "Parameter page, per_page, atau status tidak valid",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     },
                     "401": {
@@ -1900,6 +2048,73 @@ const docTemplate = `{
                 }
             }
         },
+        "/uploads/proofs": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Form multipart dengan field file (JPG, PNG, atau WEBP, maksimal 2 MB). Mengembalikan url yang dipakai sebagai proof_url saat membayar tagihan.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "uploads"
+                ],
+                "summary": "Unggah bukti pembayaran (tenant)",
+                "parameters": [
+                    {
+                        "type": "file",
+                        "description": "Gambar bukti pembayaran",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/model.WebResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/model.UploadResult"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Token tidak ada, salah, atau kedaluwarsa",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Role tidak berhak mengakses endpoint ini",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Berkas tidak ada, terlalu besar, atau bukan gambar",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/users": {
             "get": {
                 "security": [
@@ -1924,6 +2139,20 @@ const docTemplate = `{
                         "description": "Filter: owner atau tenant",
                         "name": "role",
                         "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Halaman, mulai dari 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Jumlah per halaman (1-100)",
+                        "name": "per_page",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -1946,6 +2175,12 @@ const docTemplate = `{
                                     }
                                 }
                             ]
+                        }
+                    },
+                    "400": {
+                        "description": "Parameter page, per_page, atau status tidak valid",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     },
                     "401": {
@@ -2041,6 +2276,15 @@ const docTemplate = `{
                 }
             }
         },
+        "model.GenerateResult": {
+            "type": "object",
+            "properties": {
+                "created": {
+                    "type": "integer",
+                    "example": 5
+                }
+            }
+        },
         "model.Invoice": {
             "type": "object",
             "properties": {
@@ -2096,6 +2340,15 @@ const docTemplate = `{
                 },
                 "lease_id": {
                     "type": "integer"
+                }
+            }
+        },
+        "model.InvoiceGenerateRequest": {
+            "type": "object",
+            "properties": {
+                "billing_period": {
+                    "type": "string",
+                    "example": "2026-12"
                 }
             }
         },
@@ -2193,6 +2446,27 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "updated": {
+                    "type": "integer",
+                    "example": 3
+                }
+            }
+        },
+        "model.PageMeta": {
+            "type": "object",
+            "properties": {
+                "page": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "per_page": {
+                    "type": "integer",
+                    "example": 20
+                },
+                "total": {
+                    "type": "integer",
+                    "example": 57
+                },
+                "total_pages": {
                     "type": "integer",
                     "example": 3
                 }
@@ -2349,6 +2623,23 @@ const docTemplate = `{
                 }
             }
         },
+        "model.UploadResult": {
+            "type": "object",
+            "properties": {
+                "content_type": {
+                    "type": "string",
+                    "example": "image/jpeg"
+                },
+                "size": {
+                    "type": "integer",
+                    "example": 183422
+                },
+                "url": {
+                    "type": "string",
+                    "example": "/uploads/proofs/3f9a1c0b7d2e4a5f8b6c1d0e9a7b3c2d.jpg"
+                }
+            }
+        },
         "model.User": {
             "type": "object",
             "properties": {
@@ -2381,6 +2672,9 @@ const docTemplate = `{
                 },
                 "message": {
                     "type": "string"
+                },
+                "meta": {
+                    "$ref": "#/definitions/model.PageMeta"
                 },
                 "success": {
                     "type": "boolean"

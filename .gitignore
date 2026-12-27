@@ -11,3 +11,5 @@ hunispace.exe
 .DS_Store
 logs/
 coverage.out
+
+uploads/.

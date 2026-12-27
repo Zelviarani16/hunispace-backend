@@ -66,6 +66,9 @@ services:
       SCHEDULER_TZ: Asia/Jakarta
       BILLING_DUE_DAY: ${BILLING_DUE_DAY:-10}
       CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-http://localhost:5173,http://localhost:3000}
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - hunispace-uploads:/app/uploads
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health || exit 1"]
       interval: 10s
@@ -76,3 +79,4 @@ services:
 
 volumes:
   hunispace-data:
+  hunispace-uploads:
